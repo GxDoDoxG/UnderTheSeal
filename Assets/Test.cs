@@ -6,7 +6,7 @@ public class MonsterAnimTest : MonoBehaviour
 {
     [SerializeField] Animator animator;
     [SerializeField] float walkSpeed = 1.5f;
-    [SerializeField] float runSpeed = 50f;
+    [SerializeField] float runSpeed = 500f;
     [SerializeField] float acceleration = 3f;
     [SerializeField] bool moveForward = true;
 
