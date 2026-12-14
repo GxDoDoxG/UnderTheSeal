@@ -5056,6 +5056,67 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 582740516}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &607772011
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 607772013}
+  - component: {fileID: 607772012}
+  m_Layer: 0
+  m_Name: ItemSystem
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &607772012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 607772011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9715fb77c3a8f048a934349f49b4ea8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemSystem
+  cabinetPrefab: {fileID: 1664322288475463426, guid: 6550daa54f91c7041889c78f51f092a8, type: 3}
+  roomKeyPrefab: {fileID: 7969826408597833996, guid: de573512a98244044933aa2f606816c5, type: 3}
+  exitKeyPrefab: {fileID: 7969826408597833996, guid: de573512a98244044933aa2f606816c5, type: 3}
+  blueDrinkPrefab: {fileID: 8612897498983048521, guid: 726e60bee29573f4abaf75bd0ec37065, type: 3}
+  greenDrinkPrefab: {fileID: 1300818316333859721, guid: 760ebbe74a5328a428c6e17c03fb325d, type: 3}
+  mugPrefab: {fileID: 3129841508906708757, guid: 1c40c3b1f51c30243bf41eef9c49ab4a, type: 3}
+  slots: []
+  keyPoints: []
+  cabinetCount: 060000000a0000000f000000
+  roomKeyCount: 020000000300000004000000
+  itemCount: 030000000500000007000000
+  roomIds:
+  - A
+  - B
+  - C
+  - D
+  maxItems: 10
+--- !u!4 &607772013
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 607772011}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 3.74463, y: 0.11838, z: -9.23312}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &621013873
 GameObject:
   m_ObjectHideFlags: 0
@@ -18751,3 +18812,4 @@ SceneRoots:
   - {fileID: 1646303744}
   - {fileID: 1201307017}
   - {fileID: 2001705063}
+  - {fileID: 607772013}

@@ -84,6 +84,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5031645952115695042}
+  - component: {fileID: 3718124560231166699}
   m_Layer: 0
   m_Name: HandHoldPoint
   m_TagString: Untagged
@@ -110,6 +111,22 @@ Transform:
   - {fileID: 5338479540468502454}
   m_Father: {fileID: 1460534808883828598}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3718124560231166699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 526224899699406162}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48f65b023bcdbe94eb7d4a9a1ed7e882, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HeldItemVisual
+  playerInventory: {fileID: 7006675492435342981}
+  blueDrinkObject: {fileID: 6477882673868192682}
+  greenDrinkObject: {fileID: 1917220094875281319}
+  mugObject: {fileID: 6632845779654577322}
 --- !u!1 &792039330336756567
 GameObject:
   m_ObjectHideFlags: 0
