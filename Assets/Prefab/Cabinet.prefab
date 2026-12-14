@@ -382,7 +382,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 9091742982517329092}
-  - component: {fileID: 7911963351247167109}
+  - component: {fileID: 1664322288475463426}
   m_Layer: 0
   m_Name: Cabinet
   m_TagString: Untagged
@@ -400,14 +400,14 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 0.3, y: 0.3, z: 0.3}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 5513247169671516404}
   - {fileID: 3455210118100956598}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &7911963351247167109
+--- !u!114 &1664322288475463426
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -416,14 +416,15 @@ MonoBehaviour:
   m_GameObject: {fileID: 7016690557321805724}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 7902a6c01288f424ea0b72dbb809da34, type: 3}
+  m_Script: {fileID: 11500000, guid: 0c25804b6f637c449a7074395d6c0fd7, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CabinetDoor
-  doorPivot: {fileID: 5513247169671516404}
-  openEulerAngles: {x: 0, y: -90, z: 0}
-  openSpeed: 6
-  openPrompt: Open cabinet
-  closePrompt: Close cabinet
+  m_EditorClassIdentifier: Assembly-CSharp::Cabinet
+  door: {fileID: 3434690627720886428}
+  itemPoint: {fileID: 5513247169671516404}
+  openAngle: 100
+  openTime: 0.4
+  openPrompt: "\u6253\u958B\u6AC3\u5B50"
+  closePrompt: "\u95DC\u4E0A\u6AC3\u5B50"
 --- !u!1 &7056272857197368468
 GameObject:
   m_ObjectHideFlags: 0
@@ -747,7 +748,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 3a511be2e4325494889f3adba48c6dfa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0

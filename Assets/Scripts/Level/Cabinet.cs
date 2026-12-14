@@ -1,28 +1,42 @@
 using System.Collections;
 using UnityEngine;
 
-// 掛在 Cabinet prefab 根物件上。根物件需要一個 isTrigger 的 Collider（只在測試用的靠近開門時需要）。
-// 分工：誰「拉開」櫃子是陳愷宥的互動，拉開時呼叫 Open()；Open() 負責生出內容並發事件。
-public class Cabinet : MonoBehaviour
+/// <summary>
+/// 櫃子（合併了原本的 Cabinet 和 CabinetDoor）。
+///   互動：打開／關上
+///   第一次打開：生出內容物（ItemSystem 設定的），發 GameEvents.CabinetOpened
+///   每次打開：發 GameEvents.Noise → 怪物可能聽到
+/// 場景裡直接擺的櫃子沒經過 ItemSystem，就是空櫃子，只會開關。
+/// </summary>
+public class Cabinet : MonoBehaviour, IInteractable
 {
-    [Header("測試用開關（正式版請關掉）")]
-    public bool autoOpenWhenNear = true;   // 玩家靠近就開
-    public bool animateDoor = true;        // 由腳本轉動櫃門；若正式版用 Hinge Joint 拉開就關掉
-
     [Header("結構")]
-    public Transform door;          // 櫃門（樞軸要在門的邊緣）
-    public Transform itemPoint;     // 櫃子裡面放東西的位置
+    [Tooltip("櫃門（樞軸要在門的邊緣）")]
+    public Transform door;
+    [Tooltip("櫃子裡放東西的位置")]
+    public Transform itemPoint;
     public float openAngle = 100f;
     public float openTime = 0.4f;
 
-    public ItemType Content { get; private set; }
-    public bool IsOpen { get { return opened; } }
+    [Header("提示文字")]
+    public string openPrompt = "打開櫃子";
+    public string closePrompt = "關上櫃子";
+
+    public ItemType Content { get; private set; } = ItemType.Empty;
+    public bool IsOpen { get; private set; }
+    public string PromptText => IsOpen ? closePrompt : openPrompt;
 
     string keyId;
     GameObject itemPrefab;
-    bool opened;
+    bool contentSpawned;
+    Quaternion closedRot;
 
-    // 由 ItemSystem 生成櫃子時呼叫
+    void Awake()
+    {
+        if (door != null) closedRot = door.localRotation;
+    }
+
+    /// <summary>ItemSystem 生成櫃子時呼叫</summary>
     public void Setup(ItemType type, GameObject prefab, string roomKeyId)
     {
         Content = type;
@@ -30,32 +44,55 @@ public class Cabinet : MonoBehaviour
         keyId = roomKeyId;
     }
 
-    void OnTriggerEnter(Collider other)
+    public void Interact(PlayerInteractor interactor)
     {
-        if (autoOpenWhenNear && !opened && other.CompareTag("Player")) Open();
+        if (IsOpen) Close();
+        else Open();
     }
 
-    // 愷宥的拉開互動在櫃子被拉開時呼叫這個
     public void Open()
     {
-        if (opened) return;
-        opened = true;
+        if (IsOpen) return;
+        IsOpen = true;
+        RotateDoor(openAngle);
 
-        if (animateDoor && door != null) StartCoroutine(OpenRoutine());
-
-        if (Content != ItemType.Empty && itemPrefab != null)
+        if (!contentSpawned)
         {
-            var go = Instantiate(itemPrefab, itemPoint.position, itemPoint.rotation, transform.parent);
-            var pickup = go.GetComponent<KeyItem>();
-            if (pickup != null) pickup.keyId = keyId;
+            contentSpawned = true;
+            SpawnContent();
+            GameEvents.CabinetOpened(this);
         }
-        GameEvents.CabinetOpened(this);
+
+        GameEvents.Noise(transform.position);
     }
 
-    IEnumerator OpenRoutine()
+    public void Close()
+    {
+        if (!IsOpen) return;
+        IsOpen = false;
+        RotateDoor(0f);
+    }
+
+    void SpawnContent()
+    {
+        if (Content == ItemType.Empty || itemPrefab == null || itemPoint == null) return;
+
+        // 生在櫃子的父物件底下（ItemSystem 的 SpawnedItems），刷新時會一起清掉
+        var go = Instantiate(itemPrefab, itemPoint.position, itemPoint.rotation, transform.parent);
+        var pickup = go.GetComponent<ItemPickup>();
+        if (pickup != null) pickup.Setup(Content, keyId);
+    }
+
+    void RotateDoor(float angle)
+    {
+        if (door == null) return;
+        StopAllCoroutines();
+        StartCoroutine(RotateRoutine(closedRot * Quaternion.Euler(0f, angle, 0f)));
+    }
+
+    IEnumerator RotateRoutine(Quaternion to)
     {
         Quaternion from = door.localRotation;
-        Quaternion to = from * Quaternion.Euler(0f, openAngle, 0f);
         for (float t = 0f; t < 1f; t += Time.deltaTime / openTime)
         {
             door.localRotation = Quaternion.Slerp(from, to, t);

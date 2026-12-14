@@ -49,23 +49,32 @@ public class PlayerControllerAndStamina : MonoBehaviour
         CurrentStamina = maxStamina;
     }
 
+    // += 和 -= 成對：用具名函式，不用 lambda（lambda 沒辦法 -=，物件關掉再打開會重複觸發）
     private void OnEnable()
     {
         _controls.GamePlay.Enable();
-        _controls.GamePlay.Move.performed += ctx => _moveInput = ctx.ReadValue<Vector2>();
-        _controls.GamePlay.Move.canceled += _ => _moveInput = Vector2.zero;
-
-        _controls.GamePlay.Look.performed += ctx => _lookInput = ctx.ReadValue<Vector2>();
-        _controls.GamePlay.Look.canceled += _ => _lookInput = Vector2.zero;
-
-        _controls.GamePlay.Sprint.performed += _ => _sprintHeld = true;
-        _controls.GamePlay.Sprint.canceled += _ => _sprintHeld = false;
+        _controls.GamePlay.Move.performed += OnMove;
+        _controls.GamePlay.Move.canceled += OnMove;
+        _controls.GamePlay.Look.performed += OnLook;
+        _controls.GamePlay.Look.canceled += OnLook;
+        _controls.GamePlay.Sprint.performed += OnSprint;
+        _controls.GamePlay.Sprint.canceled += OnSprint;
     }
 
     private void OnDisable()
     {
+        _controls.GamePlay.Move.performed -= OnMove;
+        _controls.GamePlay.Move.canceled -= OnMove;
+        _controls.GamePlay.Look.performed -= OnLook;
+        _controls.GamePlay.Look.canceled -= OnLook;
+        _controls.GamePlay.Sprint.performed -= OnSprint;
+        _controls.GamePlay.Sprint.canceled -= OnSprint;
         _controls.GamePlay.Disable();
     }
+
+    private void OnMove(InputAction.CallbackContext ctx) => _moveInput = ctx.canceled ? Vector2.zero : ctx.ReadValue<Vector2>();
+    private void OnLook(InputAction.CallbackContext ctx) => _lookInput = ctx.canceled ? Vector2.zero : ctx.ReadValue<Vector2>();
+    private void OnSprint(InputAction.CallbackContext ctx) => _sprintHeld = !ctx.canceled;
 
     private void Update()
     {
@@ -79,10 +88,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
         if (_speedBoostTimer > 0f)
         {
             _speedBoostTimer -= Time.deltaTime;
-            if (_speedBoostTimer <= 0f)
-            {
-                _speedMultiplier = 1f;
-            }
+            if (_speedBoostTimer <= 0f) _speedMultiplier = 1f;
         }
     }
 
@@ -92,9 +98,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
         _smoothedLook = Vector2.SmoothDamp(_smoothedLook, filteredLook, ref _lookSmoothVel, lookSmoothTime);
 
         if (yawPivot != null)
-        {
             yawPivot.Rotate(Vector3.up, _smoothedLook.x * yawTurnSpeed * Time.deltaTime, Space.World);
-        }
 
         if (cameraPitchTransform != null)
         {
@@ -119,34 +123,25 @@ public class PlayerControllerAndStamina : MonoBehaviour
         {
             IsSprinting = false;
             if (_regenCooldownTimer > 0f)
-            {
                 _regenCooldownTimer -= Time.deltaTime;
-            }
             else if (CurrentStamina < maxStamina)
-            {
                 CurrentStamina = Mathf.Min(maxStamina, CurrentStamina + staminaRegenPerSec * Time.deltaTime);
-            }
         }
 
-        float baseSpeed = IsSprinting ? sprintSpeed : walkSpeed;
-        float finalSpeed = baseSpeed * _speedMultiplier;
+        float finalSpeed = (IsSprinting ? sprintSpeed : walkSpeed) * _speedMultiplier;
 
         Transform forwardRef = yawPivot != null ? yawPivot : transform;
         Vector3 forward = Vector3.ProjectOnPlane(forwardRef.forward, Vector3.up).normalized;
         Vector3 right = Vector3.ProjectOnPlane(forwardRef.right, Vector3.up).normalized;
 
-        Vector3 moveDir = (forward * _moveInput.y + right * _moveInput.x);
+        Vector3 moveDir = forward * _moveInput.y + right * _moveInput.x;
         if (moveDir.sqrMagnitude > 1f) moveDir.Normalize();
 
-        if (_cc.isGrounded && _verticalVelocity < 0f)
-        {
-            _verticalVelocity = -2f;
-        }
+        if (_cc.isGrounded && _verticalVelocity < 0f) _verticalVelocity = -2f;
         _verticalVelocity += gravity * Time.deltaTime;
 
         Vector3 velocity = moveDir * finalSpeed;
         velocity.y = _verticalVelocity;
-
         _cc.Move(velocity * Time.deltaTime);
     }
 

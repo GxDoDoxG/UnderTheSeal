@@ -1,13 +1,16 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 每天（或被抓回重生點）隨機刷新：櫃子位置、櫃子內容、逃生鑰匙位置。
+/// <summary>
+/// 每天（或玩家被抓）隨機刷新：櫃子位置、櫃子內容、逃生鑰匙位置。
+/// 道具 prefab 上都要有 ItemPickup（鑰匙的 keyId 會自動填）。
+/// </summary>
 public class ItemSystem : MonoBehaviour
 {
     [Header("Prefabs")]
     public Cabinet cabinetPrefab;
-    public GameObject roomKeyPrefab;     // 需有 KeyItem
-    public GameObject exitKeyPrefab;     // 需有 KeyItem
+    public GameObject roomKeyPrefab;   // 需有 ItemPickup（類型 Key）
+    public GameObject exitKeyPrefab;   // 需有 ItemPickup（類型 Key）
     public GameObject blueDrinkPrefab;
     public GameObject greenDrinkPrefab;
     public GameObject mugPrefab;
@@ -16,12 +19,13 @@ public class ItemSystem : MonoBehaviour
     public CabinetSlot[] slots;
     public KeyPoint[] keyPoints;
 
-    [Header("每天設定 Day1~3（依簡報 v4 第 8 頁，道具數暫定）")]
+    [Header("每天設定 Day1~3")]
     public int[] cabinetCount = { 6, 10, 15 };
     public int[] roomKeyCount = { 2, 3, 4 };
-    public int[] itemCount    = { 3, 5, 7 };
-    public string[] roomIds   = { "A", "B", "C", "D" };
-    public int maxItems = 10;   // 簡報第 5 頁「最多 10 個」：當作每次刷新的道具總上限
+    public int[] itemCount = { 3, 5, 7 };
+    public string[] roomIds = { "A", "B", "C", "D" };
+    [Tooltip("每次刷新的道具總上限")]
+    public int maxItems = 10;
 
     int currentDay = 1;
     Transform spawnRoot;
@@ -29,8 +33,8 @@ public class ItemSystem : MonoBehaviour
     void Awake()
     {
         spawnRoot = new GameObject("SpawnedItems").transform;
-        if (slots == null || slots.Length == 0) slots = FindObjectsOfType<CabinetSlot>();
-        if (keyPoints == null || keyPoints.Length == 0) keyPoints = FindObjectsOfType<KeyPoint>();
+        if (slots == null || slots.Length == 0) slots = FindObjectsByType<CabinetSlot>(FindObjectsSortMode.None);
+        if (keyPoints == null || keyPoints.Length == 0) keyPoints = FindObjectsByType<KeyPoint>(FindObjectsSortMode.None);
     }
 
     void OnEnable()
@@ -45,7 +49,7 @@ public class ItemSystem : MonoBehaviour
         GameEvents.OnPlayerCaught -= OnCaught;
     }
 
-    void OnCaught() { Refresh(currentDay); }
+    void OnCaught() => Refresh(currentDay);
 
     public void Refresh(int day)
     {
@@ -76,7 +80,7 @@ public class ItemSystem : MonoBehaviour
         int items = Mathf.Clamp(Mathf.Min(itemCount[d], maxItems), 0, n - keys);
 
         var contents = new List<ItemType>();
-        for (int i = 0; i < keys; i++) contents.Add(ItemType.RoomKey);
+        for (int i = 0; i < keys; i++) contents.Add(ItemType.Key);
         for (int i = 0; i < items; i++) contents.Add(RandomItem());
         while (contents.Count < n) contents.Add(ItemType.Empty);
         Shuffle(contents);
@@ -87,14 +91,14 @@ public class ItemSystem : MonoBehaviour
             var slot = pool[i];
             var cab = Instantiate(cabinetPrefab, slot.transform.position, slot.transform.rotation, spawnRoot);
             ItemType t = contents[i];
-            string id = (t == ItemType.RoomKey) ? roomIds[keyIdx++] : null;
+            string id = (t == ItemType.Key) ? roomIds[keyIdx++] : null;
             cab.Setup(t, PrefabOf(t), id);
         }
     }
 
     void SpawnExitKey()
     {
-        int roomsOpen = Mathf.Min(currentDay + 1, roomIds.Length);   // Day1=2間, Day2=3間, Day3=4間
+        int roomsOpen = Mathf.Min(currentDay + 1, roomIds.Length); // Day1=2間, Day2=3間, Day3=4間
         var pool = new List<KeyPoint>();
         foreach (var k in keyPoints) if (k.roomIndex < roomsOpen) pool.Add(k);
 
@@ -103,10 +107,11 @@ public class ItemSystem : MonoBehaviour
             Debug.LogWarning("沒有可用的鑰匙點或沒指定 exitKeyPrefab");
             return;
         }
+
         var p = pool[Random.Range(0, pool.Count)];
         var go = Instantiate(exitKeyPrefab, p.transform.position, p.transform.rotation, spawnRoot);
-        var pickup = go.GetComponent<KeyItem>();
-        if (pickup != null) pickup.keyId = "Exit";
+        var pickup = go.GetComponent<ItemPickup>();
+        if (pickup != null) pickup.Setup(ItemType.Key, "Exit");
     }
 
     ItemType RandomItem()
@@ -123,7 +128,7 @@ public class ItemSystem : MonoBehaviour
     {
         switch (t)
         {
-            case ItemType.RoomKey: return roomKeyPrefab;
+            case ItemType.Key: return roomKeyPrefab;
             case ItemType.BlueDrink: return blueDrinkPrefab;
             case ItemType.GreenDrink: return greenDrinkPrefab;
             case ItemType.Mug: return mugPrefab;
@@ -140,8 +145,8 @@ public class ItemSystem : MonoBehaviour
         }
     }
 
-    // 測試用：播放模式下對元件按右鍵選擇
-    [ContextMenu("Test Day 1")] void TestDay1() { Refresh(1); }
-    [ContextMenu("Test Day 2")] void TestDay2() { Refresh(2); }
-    [ContextMenu("Test Day 3")] void TestDay3() { Refresh(3); }
+    // 測試用：Play 時在元件上按右鍵選擇
+    [ContextMenu("Test Day 1")] void TestDay1() => GameEvents.DayStart(1);
+    [ContextMenu("Test Day 2")] void TestDay2() => GameEvents.DayStart(2);
+    [ContextMenu("Test Day 3")] void TestDay3() => GameEvents.DayStart(3);
 }

@@ -1,81 +1,122 @@
 using System.Collections;
 using UnityEngine;
 
-// 房門與出口都用這個。
-// 分工：鑰匙插進鎖孔的動作是陳愷宥的互動，插入時呼叫 TryUnlock(keyId)；
-// 鑰匙對不對、發 OnDoorOpened 是這裡負責。
-public class Door : MonoBehaviour
+/// <summary>
+/// 門（合併了原本的 Door 和 LockedDoor）。房門、出口、普通門都用這個。
+///   requiredKeyId 有填（A~D、Exit）：上鎖，玩家有那把鑰匙才打得開；開鎖時發 GameEvents.DoorOpened
+///   requiredKeyId 留空：普通門，直接開關
+///   每次打開：發 GameEvents.Noise → 怪物可能聽到
+///   被抓或新的一天：關上、重新上鎖
+/// </summary>
+public class Door : MonoBehaviour, IInteractable
 {
-    public string requiredKeyId = "A";   // "A" "B" "C" "D" 或 "Exit"
-
-    [Header("測試用開關（正式版請關掉）")]
-    public bool autoOpenWhenNear = true;   // 玩家靠近且 PlayerInventory 有鑰匙就開（根物件需要 isTrigger Collider）
-    public bool animateOnUnlock = true;    // 由腳本轉動門板
+    [Tooltip("需要的鑰匙：A~D、Exit。留空 = 沒上鎖的普通門")]
+    public string requiredKeyId = "A";
 
     [Header("結構")]
+    [Tooltip("門板的轉軸。留空 = 轉這個物件自己")]
     public Transform hinge;
     public float openAngle = 95f;
     public float openTime = 0.6f;
 
-    public bool IsOpen { get { return opened; } }
+    [Header("提示文字")]
+    public string lockedPrompt = "門鎖住了（需要鑰匙）";
+    public string openPrompt = "開門";
+    public string closePrompt = "關門";
 
-    bool opened;
+    public bool IsOpen { get; private set; }
+    public bool IsLocked { get; private set; }
+
+    public string PromptText => IsLocked ? lockedPrompt : (IsOpen ? closePrompt : openPrompt);
+
     Quaternion closedRot;
 
     void Awake()
     {
-        if (hinge != null) closedRot = hinge.localRotation;
+        if (hinge == null) hinge = transform;
+        closedRot = hinge.localRotation;
+        IsLocked = !string.IsNullOrEmpty(requiredKeyId);
     }
 
     void OnEnable()
     {
-        GameEvents.OnDayStart += OnDay;
+        GameEvents.OnDayStart += OnDayStart;
         GameEvents.OnPlayerCaught += ResetDoor;
     }
 
     void OnDisable()
     {
-        GameEvents.OnDayStart -= OnDay;
+        GameEvents.OnDayStart -= OnDayStart;
         GameEvents.OnPlayerCaught -= ResetDoor;
     }
 
-    void OnDay(int day) { ResetDoor(); }
+    void OnDayStart(int day) => ResetDoor();
 
-    void OnTriggerEnter(Collider other)
+    public void Interact(PlayerInteractor interactor)
     {
-        if (!autoOpenWhenNear || opened || !other.CompareTag("Player")) return;
-        var inv = other.GetComponentInParent<PlayerInventory>();
-        if (inv != null && inv.Has(requiredKeyId)) TryUnlock(requiredKeyId);
-        else Debug.Log($"需要鑰匙 {requiredKeyId}");   // 之後可換成 UI 提示或上鎖音效
+        if (IsLocked)
+        {
+            var inventory = interactor.GetComponentInParent<PlayerInventory>();
+            if (inventory != null && inventory.HasKey(requiredKeyId)) TryUnlock(requiredKeyId);
+            else Debug.Log($"[門] {name} 上鎖了，需要鑰匙 {requiredKeyId}");
+            return;
+        }
+
+        if (IsOpen) Close();
+        else Open();
     }
 
-    // 愷宥的插鎖互動呼叫：把插入的鑰匙 id 傳進來
+    /// <summary>用鑰匙開鎖（鑰匙對就開鎖並打開）。其他互動方式（例如插鑰匙）也可以直接呼叫。</summary>
     public bool TryUnlock(string keyId)
     {
-        if (opened) return true;
+        if (!IsLocked)
+        {
+            Open();
+            return true;
+        }
         if (keyId != requiredKeyId)
         {
-            Debug.Log($"鑰匙不對：需要 {requiredKeyId}，拿到 {keyId}");
+            Debug.Log($"[門] 鑰匙不對：需要 {requiredKeyId}，拿到 {keyId}");
             return false;
         }
-        opened = true;
-        if (animateOnUnlock && hinge != null)
-        {
-            StopAllCoroutines();
-            StartCoroutine(Rotate(closedRot * Quaternion.Euler(0f, openAngle, 0f)));
-        }
+
+        IsLocked = false;
+        Debug.Log($"[門] 用鑰匙 {keyId} 打開了 {name}");
         GameEvents.DoorOpened(requiredKeyId);
+        Open();
         return true;
+    }
+
+    public void Open()
+    {
+        if (IsOpen) return;
+        IsOpen = true;
+        Rotate(openAngle);
+        GameEvents.Noise(transform.position);
+    }
+
+    public void Close()
+    {
+        if (!IsOpen) return;
+        IsOpen = false;
+        Rotate(0f);
     }
 
     void ResetDoor()
     {
-        opened = false;
         StopAllCoroutines();
-        if (hinge != null) hinge.localRotation = closedRot;
+        IsOpen = false;
+        IsLocked = !string.IsNullOrEmpty(requiredKeyId);
+        hinge.localRotation = closedRot;
     }
 
-    IEnumerator Rotate(Quaternion to)
+    void Rotate(float angle)
+    {
+        StopAllCoroutines();
+        StartCoroutine(RotateRoutine(closedRot * Quaternion.Euler(0f, angle, 0f)));
+    }
+
+    IEnumerator RotateRoutine(Quaternion to)
     {
         Quaternion from = hinge.localRotation;
         for (float t = 0f; t < 1f; t += Time.deltaTime / openTime)
