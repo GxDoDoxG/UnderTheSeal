@@ -34,6 +34,11 @@ public class PlayerInteractor : MonoBehaviour
         _controls.GamePlay.Disable();
     }
 
+    private void OnDestroy()
+    {
+        _controls?.Dispose();
+    }
+
     private void OnInteract(InputAction.CallbackContext ctx)
     {
         if (CurrentTarget != null) CurrentTarget.Interact(this);

@@ -22,7 +22,7 @@ public class MonsterBrain : MonoBehaviour, IStunnable
     public Transform target;
 
     [Header("出現天數")]
-    [Tooltip("第幾天開始出現（第二隻怪物填 2）。怪物在場景裡要保持開啟，腳本會自己隱藏")]
+    [Tooltip("第幾天開始出現（第二隻怪物填 3）。怪物在場景裡要保持開啟，腳本會自己隱藏")]
     [Min(1)] public int activeFromDay = 1;
 
     [Header("區域")]
@@ -59,7 +59,8 @@ public class MonsterBrain : MonoBehaviour, IStunnable
     public NavMeshAgent Agent { get; private set; }
     public IMonsterState Current { get; private set; }
     public PathNode[] Nodes { get; private set; }
-    public float SpeedMultiplier => berserkTimer > 0f ? berserkSpeedMultiplier : 1f;
+    public float ExternalSpeedMultiplier { get; set; } = 1f;
+    public float SpeedMultiplier => (berserkTimer > 0f ? berserkSpeedMultiplier : 1f) * ExternalSpeedMultiplier;
 
     // 同一時間只能有一隻怪物抓住玩家；抓住期間所有怪物都看不到玩家
     static MonsterBrain catcher;

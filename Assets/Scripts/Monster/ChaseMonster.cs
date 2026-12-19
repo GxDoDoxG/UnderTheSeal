@@ -6,7 +6,7 @@ using UnityEngine.Events;
 /// 追逐戰專用怪物（放在長廊起點後面，跟巡邏怪無關）。
 ///   GameManager 傳送玩家到長廊後呼叫 RestartChase()：回原位，restartDelay 秒後開始往前
 ///   沿 route 固定速度往前（長廊是直的話，route 只要放一個終點），走到最後一個點就停
-///   碰到玩家 → GameEvents.PlayerCaught() → GameManager 把玩家送回長廊起點，整段重來
+///   碰到玩家 → GameEvents.ChaseCaught() → GameManager 把玩家送回長廊起點，整段重來
 ///   ClearChase()：過關（GameManager.Escape 會呼叫）
 /// </summary>
 public class ChaseMonster : MonoBehaviour
@@ -49,17 +49,21 @@ public class ChaseMonster : MonoBehaviour
 
     void OnEnable()
     {
-        GameEvents.OnPlayerCaught += ResetChase;
+        GameEvents.OnChaseCaught += ResetChase;
         GameEvents.OnDayStart += OnDayStart;
     }
 
     void OnDisable()
     {
-        GameEvents.OnPlayerCaught -= ResetChase;
+        GameEvents.OnChaseCaught -= ResetChase;
         GameEvents.OnDayStart -= OnDayStart;
     }
 
-    void OnDayStart(int day) => ResetChase();
+    void OnDayStart(int day)
+    {
+        IsCleared = false;
+        ResetChase();
+    }
 
     public void StartChase()
     {
@@ -108,7 +112,7 @@ public class ChaseMonster : MonoBehaviour
             MonsterBrain.FlatDistance(transform.position, target.position) <= touchDistance)
         {
             IsRunning = false;
-            GameEvents.PlayerCaught(); // 會觸發 ResetChase
+            GameEvents.ChaseCaught(); // 會觸發 ResetChase
             return;
         }
 

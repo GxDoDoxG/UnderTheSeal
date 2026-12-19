@@ -1209,7 +1209,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b4b54720857c4ba408ee4cd9caeb939e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerControllerAndStamina
-  yawPivot: {fileID: 2582002105108084064}
+  yawPivot: {fileID: 8680356098055304672}
   cameraPitchTransform: {fileID: 1460534808883828598}
   walkSpeed: 4.5
   sprintSpeed: 8
@@ -1224,6 +1224,7 @@ MonoBehaviour:
   staminaDrainPerSec: 25
   staminaRegenPerSec: 15
   regenDelay: 1.2
+  sprintNoiseInterval: 0.5
 --- !u!114 &1644427428890636135
 MonoBehaviour:
   m_ObjectHideFlags: 0

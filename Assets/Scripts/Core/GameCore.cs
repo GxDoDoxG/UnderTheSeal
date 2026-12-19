@@ -72,6 +72,9 @@ public static class GameEvents
     /// <summary>玩家被怪物抓到（Jumpscare 演完後）。道具刷新、門重置、清鑰匙、怪物回起點都聽這個。</summary>
     public static event Action OnPlayerCaught;
 
+    /// <summary>玩家在追逐戰中被追逐怪抓到。GameManager 送回長廊起點、追逐戰重置。</summary>
+    public static event Action OnChaseCaught;
+
     public static event Action<Cabinet> OnCabinetOpened;
     public static event Action<string> OnDoorOpened;
 
@@ -80,6 +83,7 @@ public static class GameEvents
 
     public static void DayStart(int day) => OnDayStart?.Invoke(day);
     public static void PlayerCaught() => OnPlayerCaught?.Invoke();
+    public static void ChaseCaught() => OnChaseCaught?.Invoke();
     public static void CabinetOpened(Cabinet c) => OnCabinetOpened?.Invoke(c);
     public static void DoorOpened(string keyId) => OnDoorOpened?.Invoke(keyId);
     public static void Noise(Vector3 position) => OnNoise?.Invoke(position);
@@ -90,6 +94,7 @@ public static class GameEvents
     {
         OnDayStart = null;
         OnPlayerCaught = null;
+        OnChaseCaught = null;
         OnCabinetOpened = null;
         OnDoorOpened = null;
         OnNoise = null;

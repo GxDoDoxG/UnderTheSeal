@@ -60,6 +60,7 @@ public class GameManager : MonoBehaviour
 
     PlayerControls controls;
     CharacterController characterController;
+    PlayerControllerAndStamina playerController;
     PlayerInventory inventory;
     Behaviour[] playerControlScripts;
 
@@ -84,11 +85,12 @@ public class GameManager : MonoBehaviour
         if (player != null)
         {
             characterController = player.GetComponent<CharacterController>();
+            playerController = player.GetComponentInChildren<PlayerControllerAndStamina>();
             inventory = player.GetComponentInChildren<PlayerInventory>();
             // 換場時關掉移動和互動（物品欄不關，它要收到換天事件清鑰匙）
             playerControlScripts = new Behaviour[]
             {
-                player.GetComponentInChildren<PlayerControllerAndStamina>(),
+                playerController,
                 player.GetComponentInChildren<PlayerInteractor>()
             };
         }
@@ -103,6 +105,7 @@ public class GameManager : MonoBehaviour
     {
         GameEvents.OnDoorOpened += OnDoorOpened;
         GameEvents.OnPlayerCaught += OnPlayerCaught;
+        GameEvents.OnChaseCaught += OnChaseCaught;
         GameEvents.OnDayStart += OnDayStart;
         controls.GamePlay.Interact.performed += OnInteractPressed;
     }
@@ -111,9 +114,15 @@ public class GameManager : MonoBehaviour
     {
         GameEvents.OnDoorOpened -= OnDoorOpened;
         GameEvents.OnPlayerCaught -= OnPlayerCaught;
+        GameEvents.OnChaseCaught -= OnChaseCaught;
         GameEvents.OnDayStart -= OnDayStart;
         controls.GamePlay.Interact.performed -= OnInteractPressed;
         controls.GamePlay.Disable();
+    }
+
+    void OnDestroy()
+    {
+        controls?.Dispose();
     }
 
     void Start() => StartGame();
@@ -151,7 +160,11 @@ public class GameManager : MonoBehaviour
     void OnPlayerCaught()
     {
         if (CurrentPhase == Phase.Playing) StartCoroutine(Respawn(spawnPoint, Phase.Playing));
-        else if (CurrentPhase == Phase.Chase) StartCoroutine(Respawn(chaseStartPoint, Phase.Chase));
+    }
+
+    void OnChaseCaught()
+    {
+        if (CurrentPhase == Phase.Chase) StartCoroutine(Respawn(chaseStartPoint, Phase.Chase));
     }
 
     void OnInteractPressed(InputAction.CallbackContext ctx)
@@ -168,6 +181,7 @@ public class GameManager : MonoBehaviour
         yield return StartCoroutine(BeginTransition());
 
         Teleport(spawnPoint);
+        playerController?.ResetState();
         GameEvents.DayStart(day); // 道具刷新、門重置、清鑰匙、怪物出現／回起點
         if (showDayTitle && message != null) message.text = $"第 {day} 天";
 
@@ -179,6 +193,7 @@ public class GameManager : MonoBehaviour
     {
         yield return StartCoroutine(BeginTransition());
         Teleport(point);
+        playerController?.ResetState();
         yield return new WaitForSeconds(blackHoldTime * 0.5f);
         yield return StartCoroutine(EndTransition(backTo));
 
@@ -189,6 +204,7 @@ public class GameManager : MonoBehaviour
     {
         yield return StartCoroutine(BeginTransition());
         Teleport(chaseStartPoint);
+        playerController?.ResetState();
         yield return new WaitForSeconds(blackHoldTime * 0.5f);
         yield return StartCoroutine(EndTransition(Phase.Chase));
 

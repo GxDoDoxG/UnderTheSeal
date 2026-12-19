@@ -9,8 +9,8 @@ public class PlayerControllerAndStamina : MonoBehaviour
     [SerializeField] private Transform cameraPitchTransform;
 
     [Header("移動與轉向參數（防暈微調）")]
-    [SerializeField] private float walkSpeed = 4.2f;
-    [SerializeField] private float sprintSpeed = 7.2f;
+    [SerializeField] private float walkSpeed = 2.6f;
+    [SerializeField] private float sprintSpeed = 4.6f;
     [SerializeField] private float yawTurnSpeed = 100f;
     [SerializeField] private float pitchTurnSpeed = 65f;
     [SerializeField] private float minPitch = -25f;
@@ -24,6 +24,9 @@ public class PlayerControllerAndStamina : MonoBehaviour
     [SerializeField] private float staminaDrainPerSec = 25f;
     [SerializeField] private float staminaRegenPerSec = 15f;
     [SerializeField] private float regenDelay = 1.2f;
+
+    [Header("聲音參數")]
+    [SerializeField] private float sprintNoiseInterval = 0.5f;
 
     public float CurrentStamina { get; private set; }
     public float MaxStamina => maxStamina;
@@ -41,6 +44,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
     private float _regenCooldownTimer;
     private float _speedMultiplier = 1f;
     private float _speedBoostTimer;
+    private float _sprintNoiseTimer;
 
     private void Awake()
     {
@@ -70,6 +74,11 @@ public class PlayerControllerAndStamina : MonoBehaviour
         _controls.GamePlay.Sprint.performed -= OnSprint;
         _controls.GamePlay.Sprint.canceled -= OnSprint;
         _controls.GamePlay.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        _controls?.Dispose();
     }
 
     private void OnMove(InputAction.CallbackContext ctx) => _moveInput = ctx.canceled ? Vector2.zero : ctx.ReadValue<Vector2>();
@@ -118,10 +127,18 @@ public class PlayerControllerAndStamina : MonoBehaviour
             IsSprinting = true;
             CurrentStamina = Mathf.Max(0f, CurrentStamina - staminaDrainPerSec * Time.deltaTime);
             _regenCooldownTimer = regenDelay;
+
+            _sprintNoiseTimer -= Time.deltaTime;
+            if (_sprintNoiseTimer <= 0f)
+            {
+                GameEvents.Noise(transform.position);
+                _sprintNoiseTimer = sprintNoiseInterval;
+            }
         }
         else
         {
             IsSprinting = false;
+            _sprintNoiseTimer = 0f;
             if (_regenCooldownTimer > 0f)
                 _regenCooldownTimer -= Time.deltaTime;
             else if (CurrentStamina < maxStamina)
@@ -155,5 +172,17 @@ public class PlayerControllerAndStamina : MonoBehaviour
     {
         CurrentStamina = maxStamina;
         _regenCooldownTimer = 0f;
+    }
+
+    public void ResetState()
+    {
+        _speedMultiplier = 1f;
+        _speedBoostTimer = 0f;
+        CurrentStamina = maxStamina;
+        _regenCooldownTimer = 0f;
+        IsSprinting = false;
+        _sprintHeld = false;
+        _sprintNoiseTimer = 0f;
+        _verticalVelocity = 0f;
     }
 }

@@ -60,6 +60,11 @@ public class PlayerInventory : MonoBehaviour
         GameEvents.OnDayStart -= OnDayStart;
     }
 
+    private void OnDestroy()
+    {
+        _controls?.Dispose();
+    }
+
     private void OnPrevItem(InputAction.CallbackContext ctx) => SwitchItem(-1);
     private void OnNextItem(InputAction.CallbackContext ctx) => SwitchItem(1);
     private void OnUseItem(InputAction.CallbackContext ctx) => UseCurrentItem();
@@ -165,8 +170,15 @@ public class PlayerInventory : MonoBehaviour
         }
 
         Transform origin = throwOrigin != null ? throwOrigin : (_mainCamera != null ? _mainCamera.transform : transform);
-        Vector3 spawnPos = origin.position + origin.forward * 0.6f;
-        Vector3 dir = (origin.forward + Vector3.up * (upwardBoost / Mathf.Max(throwForce, 0.1f))).normalized;
+        Vector3 forward = origin.forward;
+        const float spawnOffset = 0.6f;
+        Vector3 spawnPos = origin.position + forward * spawnOffset;
+        if (Physics.Raycast(origin.position, forward, out RaycastHit hit, spawnOffset, ~0, QueryTriggerInteraction.Ignore))
+        {
+            // 沿法線退回 0.1f，避免貼牆或斜牆投擲時生成在牆體內
+            spawnPos = hit.point + hit.normal * 0.1f;
+        }
+        Vector3 dir = (forward + Vector3.up * (upwardBoost / Mathf.Max(throwForce, 0.1f))).normalized;
 
         ThrownMug mug = Instantiate(mugPrefab, spawnPos, origin.rotation);
         mug.Launch(dir, throwForce, gameObject);
