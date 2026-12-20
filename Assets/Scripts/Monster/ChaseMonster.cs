@@ -2,13 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>
-/// 追逐戰專用怪物（放在長廊起點後面，跟巡邏怪無關）。
-///   GameManager 傳送玩家到長廊後呼叫 RestartChase()：回原位，restartDelay 秒後開始往前
-///   沿 route 固定速度往前（長廊是直的話，route 只要放一個終點），走到最後一個點就停
-///   碰到玩家 → GameEvents.ChaseCaught() → GameManager 把玩家送回長廊起點，整段重來
-///   ClearChase()：過關（GameManager.Escape 會呼叫）
-/// </summary>
 public class ChaseMonster : MonoBehaviour
 {
     [Tooltip("玩家的頭（相機）。留空 = 自動用 Main Camera")]
@@ -22,10 +15,20 @@ public class ChaseMonster : MonoBehaviour
     public float turnSpeed = 720f;
 
     [Header("碰到玩家")]
-    [Tooltip("水平距離小於這個值 = 碰到")]
-    public float touchDistance = 1f;
+    [Tooltip("水平距離小於這個值 = 碰到（若改用 BoxCollider Trigger 就設 0）")]
+    public float touchDistance = 0f;
+    [Tooltip("檢查怪物跟玩家之間是不是牆（取消勾 Player 與 Monster）")]
+    public LayerMask wallMask = ~0;
     [Tooltip("呼叫 RestartChase() 後幾秒重新開始追")]
     public float restartDelay = 2f;
+
+    [Header("Jumpscare（放大，不動 Y 軸）")]
+    public float jumpscareDistance = 1.2f;
+    public float jumpscareHoldTime = 2f;
+    public float jumpscareScale = 1.5f;
+    public AudioClip screamClip;
+    public AudioSource screamSource;
+    public static bool IsJumpscaring;
 
     [Header("事件（Inspector 接）")]
     public UnityEvent onChaseStarted;
@@ -39,12 +42,14 @@ public class ChaseMonster : MonoBehaviour
     int index;
     Vector3 startPosition;
     Quaternion startRotation;
+    Vector3 startScale;
 
     void Awake()
     {
         if (target == null && Camera.main != null) target = Camera.main.transform;
         startPosition = transform.position;
         startRotation = transform.rotation;
+        startScale = transform.localScale;
     }
 
     void OnEnable()
@@ -75,6 +80,7 @@ public class ChaseMonster : MonoBehaviour
 
     public void RestartChase()
     {
+        if (!gameObject.activeSelf) gameObject.SetActive(true);
         ResetChase();
         StartCoroutine(StartAfter(restartDelay));
     }
@@ -84,16 +90,19 @@ public class ChaseMonster : MonoBehaviour
         StopAllCoroutines();
         IsRunning = false;
         IsCleared = true;
+        IsJumpscaring = false;
+        transform.localScale = startScale;
         onChaseCleared?.Invoke();
     }
 
-    /// <summary>回原位、停下</summary>
     public void ResetChase()
     {
         StopAllCoroutines();
         IsRunning = false;
+        IsJumpscaring = false;
         index = 0;
         transform.SetPositionAndRotation(startPosition, startRotation);
+        transform.localScale = startScale;
         onChaseReset?.Invoke();
     }
 
@@ -103,16 +112,72 @@ public class ChaseMonster : MonoBehaviour
         StartChase();
     }
 
+    public void TriggerCatch()
+    {
+        if (IsJumpscaring) return;
+        IsRunning = false;
+        StartCoroutine(JumpscareRoutine());
+    }
+
+    IEnumerator JumpscareRoutine()
+    {
+        IsJumpscaring = true;
+
+        if (target != null)
+        {
+            Vector3 fwd = target.forward;
+            fwd.y = 0f;
+            if (fwd.sqrMagnitude < 0.001f) fwd = Vector3.forward;
+            fwd.Normalize();
+
+            Vector3 pos = target.position + fwd * jumpscareDistance;
+            pos.y = transform.position.y;
+            transform.SetPositionAndRotation(pos, Quaternion.LookRotation(-fwd));
+            transform.localScale = startScale * jumpscareScale;
+        }
+
+        if (screamClip != null)
+        {
+            Vector3 earPos = target != null ? target.position : transform.position;
+            AudioSource.PlayClipAtPoint(screamClip, earPos, 1f);
+        }
+        else if (screamSource != null)
+        {
+            screamSource.spatialBlend = 0f;
+            screamSource.Play();
+        }
+
+        yield return new WaitForSeconds(jumpscareHoldTime);
+
+        transform.localScale = startScale;
+        IsJumpscaring = false;
+        GameEvents.ChaseCaught();
+    }
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!IsRunning || IsJumpscaring || GameManager.PlayerHidden) return;
+        if (!other.CompareTag("Player") && !other.transform.root.CompareTag("Player")) return;
+
+        // 防穿牆：怪物與玩家之間若有牆則不判死
+        if (target != null)
+        {
+            Vector3 eye = transform.position + Vector3.up * 1.2f;
+            if (Physics.Linecast(eye, target.position, wallMask, QueryTriggerInteraction.Ignore))
+                return;
+        }
+
+        TriggerCatch();
+    }
+
     void Update()
     {
-        if (!IsRunning) return;
+        if (!IsRunning || IsJumpscaring) return;
 
-        // 碰到玩家 = 死亡
-        if (target != null && !GameManager.PlayerHidden &&
+        if (touchDistance > 0f && target != null && !GameManager.PlayerHidden &&
             MonsterBrain.FlatDistance(transform.position, target.position) <= touchDistance)
         {
-            IsRunning = false;
-            GameEvents.ChaseCaught(); // 會觸發 ResetChase
+            TriggerCatch();
             return;
         }
 

@@ -29,6 +29,9 @@ public class MonsterBrain : MonoBehaviour, IStunnable
     [Tooltip("這隻怪物負責的轉角點（PathNode）的父物件")]
     public Transform zoneRoot;
 
+    [Tooltip("每天切換的區域（Element 0=Day1, 1=Day2, 2=Day3）。留空就維持用上面的 zoneRoot")]
+    public Transform[] dayZoneRoots;
+
     [Header("偵測一：視覺")]
     public MonsterSight sight = new MonsterSight();
 
@@ -166,7 +169,19 @@ public class MonsterBrain : MonoBehaviour, IStunnable
     {
         bool active = day >= activeFromDay;
         if (gameObject.activeSelf != active) gameObject.SetActive(active);
-        if (active) ResetToStart();
+        if (active)
+        {
+            if (dayZoneRoots != null && dayZoneRoots.Length > 0)
+            {
+                int idx = Mathf.Clamp(day - 1, 0, dayZoneRoots.Length - 1);
+                if (dayZoneRoots[idx] != null)
+                {
+                    zoneRoot = dayZoneRoots[idx];
+                    Nodes = zoneRoot.GetComponentsInChildren<PathNode>();
+                }
+            }
+            ResetToStart();
+        }
     }
 
     /// <summary>玩家被抓後：不回起點，從現在的位置回去徘徊</summary>
@@ -575,7 +590,9 @@ public class CaughtState : IMonsterState
     [Tooltip("怪物出現在玩家面前多近（公尺）")]
     public float faceDistance = 0.7f;
     [Tooltip("怪物的臉停留幾秒")]
-    public float holdTime = 1.2f;
+    public float holdTime = 2f;
+    [Tooltip("被嚇時鏡頭往 Y 軸抬高幾公尺（配合放大的怪物）")]
+    public float liftY = 5f;
     [Tooltip("Jumpscare 動畫的 Trigger 名稱（Animator 的 Attack）")]
     public string jumpscareTrigger = "Attack";
     public AudioClip screamClip;
@@ -589,7 +606,7 @@ public class CaughtState : IMonsterState
     public void Enter(MonsterBrain m)
     {
         m.StopMoving();
-        if (!m.TryClaimCatch()) // 另一隻已經抓到了
+        if (!m.TryClaimCatch())
         {
             m.Wander();
             return;
@@ -600,6 +617,9 @@ public class CaughtState : IMonsterState
     IEnumerator Jumpscare(MonsterBrain m)
     {
         Transform head = m.target;
+        Vector3 savedHeadLocalPos = Vector3.zero;
+        bool lifted = false;
+
         if (head != null)
         {
             Vector3 forward = head.forward;
@@ -607,7 +627,6 @@ public class CaughtState : IMonsterState
             if (forward.sqrMagnitude < 0.001f) { forward = head.up; forward.y = 0f; }
             forward.Normalize();
 
-            // 面前是牆 → 改成怪物原本所在的方向
             if (Physics.Raycast(head.position, forward, faceDistance + 0.3f, wallMask, QueryTriggerInteraction.Ignore))
             {
                 Vector3 toMonster = m.transform.position - head.position;
@@ -618,16 +637,34 @@ public class CaughtState : IMonsterState
             Vector3 pos = head.position + forward * faceDistance;
             pos.y = m.transform.position.y;
 
-            m.Agent.enabled = false; // ResetToStart 會再打開
+            m.Agent.enabled = false;
             m.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(-forward));
+
+            // 不仰頭，改把鏡頭整個人往 Y 軸抬高平視怪物
+            savedHeadLocalPos = head.localPosition;
+            head.localPosition = savedHeadLocalPos + Vector3.up * liftY;
+            lifted = true;
         }
 
         if (m.animator != null && !string.IsNullOrEmpty(jumpscareTrigger)) m.animator.SetTrigger(jumpscareTrigger);
-        if (m.voiceSource != null && screamClip != null) m.voiceSource.PlayOneShot(screamClip);
+
+        // 獨立播放尖叫聲（不被任何 AudioSource 狀態影響）
+        if (screamClip != null)
+        {
+            Vector3 earPos = head != null ? head.position : m.transform.position;
+            AudioSource.PlayClipAtPoint(screamClip, earPos, 1f);
+            Debug.Log($"[Jumpscare] 播放尖叫：{screamClip.name}");
+        }
+        else
+        {
+            Debug.LogWarning("[Jumpscare] Scream Clip 是空的！", m);
+        }
 
         yield return new WaitForSeconds(holdTime);
 
-        // 通知全遊戲：道具刷新、門重置、清鑰匙、所有怪物回起點（包含自己）
+        if (lifted && head != null)
+            head.localPosition = savedHeadLocalPos;
+
         GameEvents.PlayerCaught();
     }
 

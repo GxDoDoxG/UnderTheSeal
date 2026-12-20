@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// 丟出去的馬克杯：撞到實作 IStunnable 的東西（怪物）就呼叫 Stun()，5 秒後自己消失。
-/// IStunnable 定義在 Core/GameCore.cs。
-/// </summary>
 [RequireComponent(typeof(Rigidbody), typeof(Collider))]
 public class ThrownMug : MonoBehaviour
 {
@@ -12,22 +8,36 @@ public class ThrownMug : MonoBehaviour
     [SerializeField] private float lifeTime = 5f;
 
     private Rigidbody _rb;
+    private Collider _col;
     private GameObject _owner;
     private bool _hasHit;
 
     private void Awake()
     {
         _rb = GetComponent<Rigidbody>();
+        _col = GetComponent<Collider>();
         Destroy(gameObject, lifeTime);
     }
 
     public void Launch(Vector3 direction, float force, GameObject owner)
     {
         _owner = owner;
+
+        // 關鍵：物理上完全忽略玩家自己（包含所有子物件 collider）
+        if (_owner != null && _col != null)
+        {
+            foreach (var oc in _owner.GetComponentsInChildren<Collider>())
+                Physics.IgnoreCollision(_col, oc, true);
+        }
+
         if (_rb != null)
         {
+            _rb.isKinematic = false;
+            _rb.useGravity = true;
+            _rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
             _rb.linearVelocity = Vector3.zero;
-            _rb.AddForce(direction.normalized * force, ForceMode.Impulse);
+            // 用 VelocityChange，不受 Mass 影響一定飛得遠
+            _rb.AddForce(direction.normalized * force, ForceMode.VelocityChange);
         }
     }
 
@@ -45,5 +55,8 @@ public class ThrownMug : MonoBehaviour
             stunnable.Stun(stunDuration);
             Debug.Log($"[馬克杯] 砸中 {collision.gameObject.name}，暈眩 {stunDuration} 秒");
         }
+
+        // 撞到東西就消失，不會卡在路上擋人
+        Destroy(gameObject);
     }
 }

@@ -43,11 +43,11 @@ public class GameManager : MonoBehaviour
     [Tooltip("全黑停留幾秒（顯示「第 N 天」）")]
     public float blackHoldTime = 1.2f;
     public bool showDayTitle = true;
-    public string escapeText = "你逃脫了!!!";
-    public string restartHint = "按互動鍵重新開始";
+    public string escapeText = "You Escaped!!!";
+    public string restartHint = "Click to restart";
 
     [Header("結局（之後做好結局場景再填）")]
-    [Tooltip("有填 = 逃脫後載入這個場景；留空 = 顯示文字，按互動鍵從第 1 天重來")]
+    [Tooltip("")]
     public string endingSceneName = "";
 
     public static GameManager Instance { get; private set; }
@@ -183,7 +183,7 @@ public class GameManager : MonoBehaviour
         Teleport(spawnPoint);
         playerController?.ResetState();
         GameEvents.DayStart(day); // 道具刷新、門重置、清鑰匙、怪物出現／回起點
-        if (showDayTitle && message != null) message.text = $"第 {day} 天";
+        if (showDayTitle && message != null) message.text = $"The {day}'s Day";
 
         yield return new WaitForSeconds(blackHoldTime);
         yield return StartCoroutine(EndTransition(Phase.Playing));
@@ -284,5 +284,13 @@ public class GameManager : MonoBehaviour
         if (playerControlScripts == null) return;
         foreach (var b in playerControlScripts)
             if (b != null) b.enabled = on;
+    }
+
+    [ContextMenu("Test Chase (Skip to Day 3 End)")]
+    void TestChase()
+    {
+        StopAllCoroutines();
+        CurrentDay = lastDay;
+        StartCoroutine(StartChase());
     }
 }

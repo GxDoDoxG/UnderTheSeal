@@ -24,7 +24,7 @@ public class Cabinet : MonoBehaviour, IInteractable
 
     public ItemType Content { get; private set; } = ItemType.Empty;
     public bool IsOpen { get; private set; }
-    public string PromptText => IsOpen ? closePrompt : openPrompt;
+    public string PromptText => IsOpen ? string.Empty : openPrompt;
 
     string keyId;
     GameObject itemPrefab;
@@ -46,8 +46,7 @@ public class Cabinet : MonoBehaviour, IInteractable
 
     public void Interact(PlayerInteractor interactor)
     {
-        if (IsOpen) Close();
-        else Open();
+        if (!IsOpen) Open();
     }
 
     public void Open()

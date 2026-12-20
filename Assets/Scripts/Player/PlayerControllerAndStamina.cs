@@ -32,6 +32,9 @@ public class PlayerControllerAndStamina : MonoBehaviour
     public float MaxStamina => maxStamina;
     public bool IsSprinting { get; private set; }
 
+    public static bool InputLocked;
+    public bool IsSpeedBoosted => _speedMultiplier > 1.05f;
+
     private CharacterController _cc;
     private PlayerControls _controls;
     private Vector2 _moveInput;
@@ -46,6 +49,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
     private float _speedBoostTimer;
     private float _sprintNoiseTimer;
 
+    public static bool ExternalHeadTracking;
     private void Awake()
     {
         _cc = GetComponent<CharacterController>();
@@ -87,6 +91,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
 
     private void Update()
     {
+        if (InputLocked || MonsterBrain.PlayerIsCaught || ChaseMonster.IsJumpscaring) return;
         HandleSpeedBoost();
         HandleLook();
         HandleStaminaAndMove();
@@ -109,7 +114,7 @@ public class PlayerControllerAndStamina : MonoBehaviour
         if (yawPivot != null)
             yawPivot.Rotate(Vector3.up, _smoothedLook.x * yawTurnSpeed * Time.deltaTime, Space.World);
 
-        if (cameraPitchTransform != null)
+        if (!ExternalHeadTracking && cameraPitchTransform != null)
         {
             _pitch -= _smoothedLook.y * pitchTurnSpeed * Time.deltaTime;
             _pitch = Mathf.Clamp(_pitch, minPitch, maxPitch);
