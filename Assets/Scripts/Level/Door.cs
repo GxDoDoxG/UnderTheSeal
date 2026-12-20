@@ -20,9 +20,9 @@ public class Door : MonoBehaviour, IInteractable
     public float openTime = 0.6f;
 
     [Header("提示文字")]
-    public string lockedPrompt = "門鎖住了（需要鑰匙）";
-    public string openPrompt = "開門";
-    public string closePrompt = "關門";
+    public string lockedPrompt = "Locked (Need Key)";
+    public string openPrompt = "Open Door";
+    public string closePrompt = "Close Door";
 
     public bool IsOpen { get; private set; }
     public bool IsLocked { get; private set; }

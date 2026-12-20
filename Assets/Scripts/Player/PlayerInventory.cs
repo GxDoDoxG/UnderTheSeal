@@ -212,6 +212,6 @@ public class PlayerInventory : MonoBehaviour
 
     public string GetCurrentItemName()
     {
-        return CurrentItem.HasValue ? ItemHelper.GetDisplayName(CurrentItem.Value) : "無";
+        return CurrentItem.HasValue ? ItemHelper.GetDisplayName(CurrentItem.Value) : "None";
     }
 }

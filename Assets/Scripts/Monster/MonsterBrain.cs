@@ -215,7 +215,7 @@ public class MonsterBrain : MonoBehaviour, IStunnable
         baseSpeed = speed;
         Agent.speed = baseSpeed * SpeedMultiplier;
         Agent.isStopped = false;
-        if (NavMesh.SamplePosition(position, out NavMeshHit hit, 2.5f, NavMesh.AllAreas))
+        if (NavMesh.SamplePosition(position, out NavMeshHit hit, 15f, NavMesh.AllAreas))
             Agent.SetDestination(hit.position);
     }
 

@@ -19,8 +19,8 @@ public class Cabinet : MonoBehaviour, IInteractable
     public float openTime = 0.4f;
 
     [Header("提示文字")]
-    public string openPrompt = "打開櫃子";
-    public string closePrompt = "關上櫃子";
+    public string openPrompt = "Open Cabinet";
+    public string closePrompt = "Close Cabinet";
 
     public ItemType Content { get; private set; } = ItemType.Empty;
     public bool IsOpen { get; private set; }
